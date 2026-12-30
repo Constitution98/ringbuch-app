@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ringbuch</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c43b4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ringbuch">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style id="tst">
+html{height:100%;background:#1c43b4;-webkit-text-size-adjust:100%}*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:#1c43b4;color:#fff;font:500 18px/1.4 Futura,"Century Gothic",system-ui,sans-serif}
+#tor{min-height:100vh;min-height:100dvh;padding:0 24px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+#tor svg{width:min(300px,78vw);height:auto;flex:none;display:block}#tor h1{margin:22px 0 0;font-size:42px;line-height:1.05;letter-spacing:-.01em}
+#tor p{margin:14px 0 0;color:#c9d5fb;text-align:center;min-height:1.4em;max-width:22em}#tor p.fehl{color:#ffd1c4;font-weight:600}#tor #hi{max-width:380px;margin-top:18px;padding:16px 18px;border-radius:16px;background:#15358f;color:#e4ebff;font-size:16px;text-align:left}#tor #hi b{font-weight:600;color:#fff}
+#tor form{width:min(380px,100%);margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}#tor label{font-weight:600}#tor .zl{display:flex;gap:8px}
+#tor input.pw{flex:1;min-width:0;height:54px;border:0;border-radius:16px;padding:0 16px;background:#fff;color:#111a35;font:inherit;font-size:19px}
+#tor button{height:54px;border:0;border-radius:27px;padding:0 20px;background:#cf3a1e;color:#fff;font:inherit;font-weight:600;font-size:19px;cursor:pointer}#tor button.zeig{background:#15358f;padding:0 16px;font-size:16px}#tor button:disabled{opacity:.6}
+#tor :focus-visible{outline:3px solid #ff6a48;outline-offset:2px}#tor [hidden]{display:none}.weg{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#tor .r{transform-origin:50% 0;transform-box:view-box;animation:pendel 2.6s ease-in-out infinite alternate}#tor .r+.r{animation-delay:-1.1s}@keyframes pendel{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}@media(prefers-reduced-motion:reduce){#tor .r{animation:none}}
+</style>
+</head>
+<body>
+<div id="tor">
+<svg viewBox="0 0 300 260" aria-hidden="true"><g class="r"><path d="M96 0v148" stroke="#0c1a4a" stroke-width="13"/><path d="M85 128h22" stroke="#8fa3d8" stroke-width="13"/><circle cx="96" cy="196" r="46" fill="#ff6a48" stroke="#bd8950" stroke-width="22"/><circle cx="96" cy="196" r="46" fill="none" stroke="#e9bd86" stroke-width="19"/></g><g class="r"><path d="M204 0v96" stroke="#0c1a4a" stroke-width="13"/><path d="M193 76h22" stroke="#8fa3d8" stroke-width="13"/><circle cx="204" cy="144" r="46" fill="none" stroke="#bd8950" stroke-width="22"/><circle cx="204" cy="144" r="46" fill="none" stroke="#e9bd86" stroke-width="19"/></g></svg>
+<h1>Ringbuch</h1>
+<form id="fo" hidden autocomplete="on"><input class="weg" type="text" name="username" autocomplete="username" value="ringbuch" tabindex="-1" aria-hidden="true" readonly><label for="pw">Passwort</label><div class="zl"><input class="pw" id="pw" type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required><button type="button" class="zeig" id="ze" aria-pressed="false">Zeigen</button></div><button id="ok">Öffnen</button></form>
+<p id="me" role="status"></p><p id="hi" hidden><b>Am besten zuerst als App:</b> In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Öffne Ringbuch über das neue Symbol und gib das Passwort erst dort ein.</p></div>
+<script>
+/* Öffnet die verschlüsselte App: Schlüssel aus dem Passwort ableiten, Paket laden, entschlüsseln und starten.
+   Auf dem Gerät bleiben der Schlüssel (nicht auslesbar) und das verschlüsselte Paket, danach geht es ohne Passwort und ohne Internet. */
+(async () => {
+  const $ = i => document.getElementById(i), me = (t, f) => { if (!$('me')) return; $('me').textContent = t || ''; $('me').className = f ? 'fehl' : ''; }, TX = new TextEncoder();
+  if (!window.isSecureContext || !window.crypto || !crypto.subtle || !window.DecompressionStream) { me('Dieser Browser ist zu alt für Ringbuch. Aktualisiere dein Gerät.', 1); return; }
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), lager = window.caches ? await caches.open('ringbuch-1').catch(() => null) : null;
+  const db = f => new Promise((ok, no) => { const q = indexedDB.open('ringbuch-tor', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onerror = () => no(q.error); q.onsuccess = () => { try { const t = q.result.transaction('s', 'readwrite'), r = f(t.objectStore('s')); t.oncomplete = () => { q.result.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { q.result.close(); no(t.error); }; } catch (e) { no(e); } }; });
+  const hole = async (n, ms, o) => { const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { const r = await fetch(n, { ...o, signal: a.signal }); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } finally { clearTimeout(t); } };
+  const text = a => new TextDecoder().decode(a);
+  const kopfNetz = async ms => { const t = text(await hole('kopf.json?t=' + Date.now(), ms, { cache: 'no-store' })), k = JSON.parse(t); if (lager) await lager.put('kopf.json', new Response(t)).catch(() => { }); return k; };
+  const kopfAlt = async () => { const r = lager && await lager.match('kopf.json').catch(() => null); return r ? r.json() : null; };
+  const paket = async (name, ms) => { const u = 'b/' + name + '.bin', r = lager && await lager.match(u).catch(() => null); if (r) return r.arrayBuffer(); const a = await hole(u, ms); if (lager) await lager.put(u, new Response(a.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => { }); return a; };
+  const auf = async (key, k, ms) => { const a = await paket(k.app, ms), z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(a, 0, 12), additionalData: TX.encode('app') }, key, new Uint8Array(a, 12)); return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+  const ableiten = async (pw, k) => { const q = await crypto.subtle.importKey('raw', TX.encode(pw), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(k.salz), iterations: k.runden }, q, 512); return crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['decrypt']); };
+  const starten = (html, k) => {
+    if (lager) (async () => { for (const r of await lager.keys()) { const m = /\/b\/([0-9a-f]+)\.bin$/.exec(r.url); if (m && m[1] !== k.app) await lager.delete(r); } })().catch(() => { }); // ältere Fassungen
+    window.RBKOPF = k.app; const d = new DOMParser().parseFromString(html, 'text/html'), S = []; $('tst').remove(); document.body.textContent = '';
+    for (const s of d.head.querySelectorAll('style')) { const e = document.createElement('style'); e.textContent = s.textContent; document.head.append(e); }
+    for (const e of [...d.body.childNodes]) if (e.nodeName === 'SCRIPT') S.push(e.textContent); else document.body.append(document.adoptNode(e));
+    for (const t of S) { const e = document.createElement('script'); e.textContent = t; document.body.append(e); }
+  };
+
+  if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { });
+  const key = await db(s => s.get('schluessel')).catch(() => null), alt = await kopfAlt().catch(() => null);
+  if (key) { // schon einmal geöffnet: kurz nach einer neuen Fassung schauen, sonst gleich die auf dem Gerät
+    let k = null, neu = false; try { k = await kopfNetz(alt ? 1500 : 9000); neu = !alt || alt.app !== k.app; } catch { k = alt; }
+    if (!k) { me('Keine Verbindung. Prüfe dein Internet und lade die Seite neu.', 1); return; }
+    if (neu) me('Neue Fassung wird geladen …');
+    try { starten(await auf(key, k, alt ? 6000 : 20000), k); return; }
+    catch (e) {
+      if (!(e && e.name === 'OperationError')) { if (alt && alt.app !== k.app) try { if (lager) await lager.put('kopf.json', new Response(JSON.stringify(alt))).catch(() => { }); starten(await auf(key, alt, 6000), alt); return; } catch { /* auch die alte fehlt */ } me('Keine Verbindung. Prüfe dein Internet und lade die Seite neu.', 1); return; }
+      me('Das Passwort wurde geändert. Gib bitte das neue ein.', 1);
+    }
+  }
+  // Am iPhone hat das Symbol am Home-Bildschirm einen eigenen Speicher: In Safari eingegeben, müsste man das Passwort dort noch einmal eintippen
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); if (ios && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) $('hi').hidden = false;
+  $('fo').hidden = false; $('ze').onclick = () => { const z = $('pw').type === 'password'; $('pw').type = z ? 'text' : 'password'; $('ze').textContent = z ? 'Verbergen' : 'Zeigen'; $('ze').setAttribute('aria-pressed', z); };
+  $('fo').onsubmit = async e => {
+    e.preventDefault(); const pw = $('pw').value.trim().toLowerCase().replace(/[\s\u2010-\u2015-]+/g, '-'); if (!pw) return; $('ok').disabled = true; me('Einen Moment …');
+    try { const k = await kopfNetz(9000).catch(() => alt); if (!k) throw new Error('netz'); const s = await ableiten(pw, k), html = await auf(s, k, 20000); await db(q => { q.put(s, 'schluessel'); }).catch(() => { }); $('pw').blur(); starten(html, k); }
+    catch (x) { me(x && x.name === 'OperationError' ? 'Das Passwort stimmt nicht.' : 'Keine Verbindung. Versuch es gleich noch einmal.', 1); $('ok').disabled = false; $('pw').select(); }
+  };
+})();
+</script>
+</body>
+</html>
